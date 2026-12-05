@@ -50,3 +50,8 @@ This is an early native Android implementation. It is not a complete JDownloader
 ## Language
 
 All in-app text and repository documentation are English-only.
+
+## Creator
+
+Created by **Madhuranga Yasanath**.
+

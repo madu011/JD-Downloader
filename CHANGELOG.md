@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1-alpha
+- Added the creator credit "Created by Madhuranga Yasanath" to the main and browser screens.
+- Updated the Android app version metadata to 0.4.1-alpha.
+- No download-engine or MEGA SDK capability is claimed by this UI/metadata update.
+
+
 ## 0.4.0-alpha
 - Added a separate integrated Android WebView browser.
 - Added address navigation, back, forward, reload and home controls.

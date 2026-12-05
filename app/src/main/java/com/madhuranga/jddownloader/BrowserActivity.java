@@ -138,6 +138,10 @@ public class BrowserActivity extends Activity {
 
         webView = new WebView(this);
         root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView creatorCredit = text("Created by Madhuranga Yasanath", 11, 0xff8793a5, false);
+        creatorCredit.setGravity(Gravity.CENTER);
+        creatorCredit.setPadding(0, dp(7), 0, dp(3));
+        root.addView(creatorCredit, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void configureBrowser() {

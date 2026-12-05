@@ -87,6 +87,10 @@ public class MainActivity extends Activity {
         queue.setOrientation(LinearLayout.VERTICAL);
         root.addView(queue);
         updateStorage();
+        TextView creatorCredit = text("Created by Madhuranga Yasanath", 11, 0xff8494ab, false);
+        creatorCredit.setGravity(Gravity.CENTER);
+        creatorCredit.setPadding(0, dp(16), 0, dp(5));
+        root.addView(creatorCredit, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void handleIncoming(Intent intent) {
