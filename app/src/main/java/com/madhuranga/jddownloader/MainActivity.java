@@ -19,6 +19,8 @@ public class MainActivity extends Activity {
     private LinearLayout queue;
     private TextView storage;
     private final Map<Long, TextView> rows = new LinkedHashMap<>();
+    private final Map<Long, Long> lastBytes = new HashMap<>();
+    private final Map<Long, Long> lastTime = new HashMap<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private DownloadManager dm;
     private final Runnable refresher = new Runnable() {
@@ -42,14 +44,11 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        TextView brand = text("JD Downloader", 27, 0xffffffff, true);
-        root.addView(brand);
-        TextView sub = text("Fast • Reliable • Resumable downloads", 13, 0xffaab6ca, false);
-        root.addView(sub);
+        root.addView(text("JD Downloader", 27, 0xffffffff, true));
+        root.addView(text("Fast • Reliable • Resumable downloads", 13, 0xffaab6ca, false));
         root.addView(space(18));
+        root.addView(text("LINK GRABBER", 12, 0xff8ea5c9, true));
 
-        TextView label = text("LINK GRABBER", 12, 0xff8ea5c9, true);
-        root.addView(label);
         links = new EditText(this);
         links.setHint("Paste one or more HTTP/HTTPS links (one per line)");
         links.setHintTextColor(0xff8490a3);
@@ -126,6 +125,8 @@ public class MainActivity extends Activity {
             lp.bottomMargin = dp(8);
             queue.addView(row, lp);
             rows.put(id, row);
+            lastBytes.put(id, 0L);
+            lastTime.put(id, System.currentTimeMillis());
             AlphaAnimation fade = new AlphaAnimation(0.35f, 1f);
             fade.setDuration(450); row.startAnimation(fade);
             return true;
@@ -145,13 +146,21 @@ public class MainActivity extends Activity {
                     int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                     long done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                     long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    long now = System.currentTimeMillis();
+                    long oldBytes = lastBytes.containsKey(entry.getKey()) ? lastBytes.get(entry.getKey()) : done;
+                    long oldTime = lastTime.containsKey(entry.getKey()) ? lastTime.get(entry.getKey()) : now;
+                    long elapsed = Math.max(1, now - oldTime);
+                    long speed = Math.max(0, (done - oldBytes) * 1000 / elapsed);
+                    lastBytes.put(entry.getKey(), done);
+                    lastTime.put(entry.getKey(), now);
                     String state = status == DownloadManager.STATUS_SUCCESSFUL ? "Completed" :
                         status == DownloadManager.STATUS_FAILED ? "Failed" :
-                        status == DownloadManager.STATUS_PAUSED ? "Paused — will resume when Android allows" :
+                        status == DownloadManager.STATUS_PAUSED ? "Paused — Android will retry" :
                         status == DownloadManager.STATUS_PENDING ? "Queued" : "Downloading";
                     String progress = total > 0 ? String.format(Locale.US, " • %d%%", (done * 100 / total)) : "";
+                    String speedText = status == DownloadManager.STATUS_RUNNING ? " • " + human(speed) + "/s" : "";
                     entry.getValue().setText(entry.getValue().getText().toString().split("\\n")[0] +
-                        "\n" + state + progress + "\n" + human(done) + (total > 0 ? " / " + human(total) : ""));
+                        "\n" + state + progress + speedText + "\n" + human(done) + (total > 0 ? " / " + human(total) : ""));
                 }
             } catch (Exception ignored) { }
             finally { if (c != null) c.close(); }
@@ -187,11 +196,9 @@ public class MainActivity extends Activity {
         Button b = new Button(this); b.setText(title); b.setTextColor(0xffffffff);
         b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff2764d8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
-        lp.topMargin = dp(10); return addButtonLayout(b, lp);
-    }
-    private Button addButtonLayout(Button b, LinearLayout.LayoutParams lp) {
-        // The caller adds the button to the root layout immediately after creation.
-        b.setTag(lp); return b;
+        lp.topMargin = dp(10);
+        b.setLayoutParams(lp);
+        return b;
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
