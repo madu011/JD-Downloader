@@ -39,10 +39,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat .source/parts/*.b64 | base64 --decode > "$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz"
-          echo 'b8338bf728d3257932aca6d5731607894d96b0dbe2354252f499d9a42c434f58  '"$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz" | sha256sum --check -
+          cat .source/parts/*.b64 | base64 --decode > "$RUNNER_TEMP/JD-Downloader-0.7.0-source.tar.xz"
+          echo '556e46d8b588b384309ab280bdb29ae5a7d268c249c248fa2d8108967c30f9b4  '"$RUNNER_TEMP/JD-Downloader-0.7.0-source.tar.xz" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/jd-source"
-          tar -xJf "$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz" -C "$RUNNER_TEMP/jd-source"
+          tar -xJf "$RUNNER_TEMP/JD-Downloader-0.7.0-source.tar.xz" -C "$RUNNER_TEMP/jd-source"
 
       - name: Run unit tests and build debug APK
         working-directory: ${{ runner.temp }}/jd-source/jd-inspect
