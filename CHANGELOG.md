@@ -6,7 +6,9 @@
 - Added a toggleable built-in host-based ad/tracker blocker.
 - Added browser download capture into the Android Download Manager.
 - Added WebView Safe Browsing, mixed-content blocking, strict SSL error handling, third-party cookie blocking and disabled local-file access.
-- Added MEGA integration feature map and documented the quota-respecting behavior planned for the native engine.
+- Clarified that the future MEGA module is download-only; uploads and all quota-evasion behavior are out of scope.
+- Added a detailed download-queue, folder-selection, integrity and crash-recovery roadmap for MEGA links.
+- Documented that native MEGA download support is not present in this APK.
 
 ## 0.3.0-alpha
 - Created the English-only Android app shell.
