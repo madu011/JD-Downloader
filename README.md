@@ -30,9 +30,11 @@ You can also open the repository in Android Studio and build the `app` debug var
 - The current blocker uses a small built-in host list. It is a basic tracker/ad-domain blocker, not a full EasyList/AdGuard filter engine; first-party ads, cosmetic hiding and some anti-adblock scripts may still appear.
 - JavaScript is enabled for modern websites. Do not enter sensitive credentials on websites you do not trust.
 
-## MEGA integration status
+## MEGA download-only status
 
-MEGA file/folder links are not downloaded natively yet. The next milestone is a separate Android-native MEGA integration with link parsing, folder listing, persistent jobs, pause/resume/cancel, retry scheduling and integrity checks, implemented independently against supported MEGA interfaces. When MEGA reports that transfer quota is exhausted, the app will preserve the job and wait for the service's quota reset or the user's valid account quota. It will not rotate IP addresses or proxies to evade transfer limits.
+MEGA upload is explicitly out of scope. The future MEGA module is download-only and is described in [docs/MEGA_FEATURE_MAP.md](docs/MEGA_FEATURE_MAP.md). Planned capabilities include file/folder link parsing, folder preview and selection, persistent jobs, pause/resume/cancel, conservative retry handling, supported resume checkpoints, integrity verification, and crash recovery.
+
+**Native MEGA downloading is not implemented in the current 0.4.0-alpha APK.** When MEGA reports quota exhaustion, the planned behavior is to preserve the job and wait until the service permits the transfer or the user's valid account quota is available. The app will not rotate IPs, proxies, VPN routes, or accounts to evade limits.
 
 ## Current limitations
 
@@ -40,9 +42,10 @@ This is an early native Android implementation. It is not a complete JDownloader
 
 - The Android Download Manager owns normal HTTP/HTTPS transfers. Resume/retry behavior depends on Android and the remote server; the app does not yet implement its own multi-part transfer engine.
 - The current build saves to `Download/JD Downloader`; arbitrary SAF folder selection and removable SD-card destination selection are not implemented yet.
-- The current UI does not yet expose per-download pause, resume or cancel controls.
+- The current UI does not yet expose per-download pause, resume or cancel controls for normal HTTP/HTTPS jobs.
 - Host-specific JDownloader plugins, link decryption, captcha workflows and archive extraction are not included.
 - The current browser's host list is intentionally small and will need safe updates and testing.
+- Successful CI compilation is not the same as real-device runtime testing.
 
 ## Language
 
