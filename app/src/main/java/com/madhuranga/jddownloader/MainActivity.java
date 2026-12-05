@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
             req.setAllowedOverRoaming(false);
             req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "JD Downloader/" + name);
             long id = dm.enqueue(req);
-            TextView row = text(name + "\\nQueued", 14, 0xffffffff, true);
+            TextView row = text(name + "\nQueued", 14, 0xffffffff, true);
             row.setPadding(dp(12), dp(12), dp(12), dp(12));
             row.setBackgroundColor(0xff202938);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
                     String progress = total > 0 ? String.format(Locale.US, " • %d%%", (done * 100 / total)) : "";
                     String speedText = status == DownloadManager.STATUS_RUNNING ? " • " + human(speed) + "/s" : "";
                     entry.getValue().setText(entry.getValue().getText().toString().split("\\n")[0] +
-                        "\\n" + state + progress + speedText + "\\n" + human(done) + (total > 0 ? " / " + human(total) : ""));
+                        "\\n" + state + progress + speedText + "\n" + human(done) + (total > 0 ? " / " + human(total) : ""));
                 }
             } catch (Exception ignored) { }
             finally { if (c != null) c.close(); }
@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
         try {
             StatFs fs = new StatFs(Environment.getExternalStorageDirectory().getPath());
             long total = fs.getTotalBytes(), free = fs.getAvailableBytes();
-            storage.setText("Downloads/JD Downloader\\nFree: " + human(free) +
+            storage.setText("Downloads/JD Downloader\nFree: " + human(free) +
                 "   Used: " + human(total-free) + "   Total: " + human(total));
         } catch (Exception e) { storage.setText("Storage information unavailable"); }
     }
