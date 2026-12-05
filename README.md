@@ -1,57 +1,61 @@
 # JD Downloader
 
-JD Downloader is an English-only Android download manager prototype with an integrated browser.
+**Created by Madhuranga Yasanath**
 
-## Current app features
+Independent Android download manager with an integrated browser and persistent HTTP/HTTPS download queue.
 
-- Paste one or more HTTP/HTTPS links into the link grabber
-- Add multiple links to the Android download queue
-- Import URL lists from a plain-text `.txt` file
-- Receive shared links from another app
-- Open HTTP/HTTPS links in the integrated JD Browser
-- Browse websites with back, forward, reload and home controls
-- Basic host-based ad and tracker blocking in the integrated browser (toggle on/off)
-- Capture browser file downloads and send them to the Android download queue
-- Show each download's status, progress percentage, transferred bytes and estimated live speed
-- Use Android Download Manager for background transfer, system notifications and supported automatic retry/resume
-- Save files to the public `Download/JD Downloader` folder
-- Show available, used and total space for primary shared storage
-- Simple animated queue-row entrance
+## Version 0.5.0-alpha
 
-## Build the debug APK
+### Download manager
+- Paste one or multiple direct HTTP/HTTPS file links.
+- Import URL lists from plain-text files (maximum 2 MiB).
+- Accept shared links from other Android apps.
+- Resolve redirects, filenames, MIME types, and common extensions.
+- Keep download records in a persistent SQLite queue.
+- Pause, resume, retry, and cancel each download.
+- Resume partial downloads only after validating a server byte-range response and its `Content-Range`.
+- Save partial data privately across process restarts.
+- Show progress, bytes, speed, and estimated time remaining when available.
+- Optional SHA-256 verification for completed files.
+- Configure ordinary concurrent downloads from 1 to 5.
+- Background transfer notification through an Android foreground service.
 
-The repository includes `.github/workflows/android.yml`. Open **Actions → Android APK Build → Run workflow** to build the debug APK. The APK is uploaded as an artifact named `JD-Downloader-debug-apk`.
+### Browser
+- Integrated WebView browser.
+- Capture file downloads into the same persistent queue.
+- Optional compact host-based ad/tracker blocking list.
+- Safe Browsing where supported, third-party cookies disabled, mixed content blocked, local file/content access disabled, and SSL errors rejected.
+- The blocker is not a full EasyList/AdGuard filter engine.
 
-You can also open the repository in Android Studio and build the `app` debug variant.
+### Storage
+- Default destination: `Download/JD Downloader`.
+- Select another writable folder through Android Storage Access Framework, including supported SD-card locations.
+- Show storage capacity where Android exposes the information.
 
-## Browser privacy and ad blocking notes
+### MEGA
+The MEGA tab detects public MEGA links and opens them in the official MEGA app or browser. **Native MEGA downloads are not part of this build.** They require official SDK integration and testing against MEGA's supported Android APIs. The app does not rotate IPs, proxies, VPNs, or accounts to evade transfer limits. When MEGA denies a transfer because its allowance is exhausted, use the provider's permitted wait/account options.
 
-- The browser uses Android WebView Safe Browsing where supported, blocks mixed content, rejects SSL certificate errors, disables file/content access and rejects third-party cookies.
-- The current blocker uses a small built-in host list. It is a basic tracker/ad-domain blocker, not a full EasyList/AdGuard filter engine; first-party ads, cosmetic hiding and some anti-adblock scripts may still appear.
-- JavaScript is enabled for modern websites. Do not enter sensitive credentials on websites you do not trust.
+## Background execution limits
+This release uses a foreground `dataSync` service for HTTP/HTTPS transfers. Android 15+ limits `dataSync` foreground services to six hours per app per 24-hour period. On service timeout the app pauses and checkpoints transfers; reopen and resume when Android permits. A future release should move long transfers to Android User-Initiated Data Transfer Jobs (UIDT) where supported.
 
-## MEGA download-only status
+## Important limitations
+- Direct HTTP/HTTPS downloads only; no JDownloader 2 plugin ecosystem, CAPTCHA workflow, or host-link decryption service.
+- Resume depends on the remote server supporting byte ranges and reliable file validators.
+- CI compilation and unit tests do not replace testing on a physical Android device, including OEM battery controls, storage permissions, network interruption, and long transfers.
+- Native MEGA SDK downloading is not implemented.
 
-MEGA upload is explicitly out of scope. The future MEGA module is download-only and is described in [docs/MEGA_FEATURE_MAP.md](docs/MEGA_FEATURE_MAP.md). Planned capabilities include file/folder link parsing, folder preview and selection, persistent jobs, pause/resume/cancel, conservative retry handling, supported resume checkpoints, integrity verification, and crash recovery.
+## Build
+GitHub Actions reconstructs the verified source bundle from `.source/parts/`, verifies its SHA-256, runs JVM unit tests, builds the debug APK, and publishes the artifact `JD-Downloader-debug-apk`.
 
-**Native MEGA downloading is not implemented in the current 0.4.0-alpha APK.** When MEGA reports quota exhaustion, the planned behavior is to preserve the job and wait until the service permits the transfer or the user's valid account quota is available. The app will not rotate IPs, proxies, VPN routes, or accounts to evade limits.
+The complete source bundle is available as `JD-Downloader-0.5.0-source.tar.xz` in this project handoff. To reconstruct from repository parts manually:
 
-## Current limitations
+```sh
+cat .source/parts/*.b64 | base64 --decode > JD-Downloader-0.5.0-source.tar.xz
+sha256sum -c JD-Downloader-0.5.0-source.tar.xz.sha256
+tar -xJf JD-Downloader-0.5.0-source.tar.xz
+```
 
-This is an early native Android implementation. It is not a complete JDownloader 2 or MegaBasterd port.
+Package: `com.madhuranga.jddownloader`  
+Minimum Android: 8.0 (API 26)
 
-- The Android Download Manager owns normal HTTP/HTTPS transfers. Resume/retry behavior depends on Android and the remote server; the app does not yet implement its own multi-part transfer engine.
-- The current build saves to `Download/JD Downloader`; arbitrary SAF folder selection and removable SD-card destination selection are not implemented yet.
-- The current UI does not yet expose per-download pause, resume or cancel controls for normal HTTP/HTTPS jobs.
-- Host-specific JDownloader plugins, link decryption, captcha workflows and archive extraction are not included.
-- The current browser's host list is intentionally small and will need safe updates and testing.
-- Successful CI compilation is not the same as real-device runtime testing.
-
-## Language
-
-All in-app text and repository documentation are English-only.
-
-## Creator
-
-Created by **Madhuranga Yasanath**.
-
+All in-app UI and repository documentation are in English. JD Downloader is not affiliated with JDownloader or MEGA.
