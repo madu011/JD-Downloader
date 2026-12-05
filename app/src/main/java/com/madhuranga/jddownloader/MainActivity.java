@@ -46,7 +46,13 @@ public class MainActivity extends Activity {
 
         root.addView(text("JD Downloader", 27, 0xffffffff, true));
         root.addView(text("Fast • Reliable • Resumable downloads", 13, 0xffaab6ca, false));
-        root.addView(space(18));
+        root.addView(space(12));
+
+        Button openBrowser = button("OPEN IN-APP BROWSER • AD BLOCK");
+        root.addView(openBrowser);
+        openBrowser.setOnClickListener(v -> startActivity(new Intent(this, BrowserActivity.class)));
+
+        root.addView(space(14));
         root.addView(text("LINK GRABBER", 12, 0xff8ea5c9, true));
 
         links = new EditText(this);
@@ -85,8 +91,14 @@ public class MainActivity extends Activity {
 
     private void handleIncoming(Intent intent) {
         if (intent == null) return;
-        String value = intent.getDataString();
-        if (value == null && Intent.ACTION_SEND.equals(intent.getAction()))
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            Intent browser = new Intent(this, BrowserActivity.class);
+            browser.putExtra("initial_url", intent.getDataString());
+            startActivity(browser);
+            return;
+        }
+        String value = null;
+        if (Intent.ACTION_SEND.equals(intent.getAction()))
             value = intent.getStringExtra(Intent.EXTRA_TEXT);
         if (value != null) links.setText(value);
     }
@@ -118,7 +130,7 @@ public class MainActivity extends Activity {
             req.setAllowedOverRoaming(false);
             req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "JD Downloader/" + name);
             long id = dm.enqueue(req);
-            TextView row = text(name + "\nQueued", 14, 0xffffffff, true);
+            TextView row = text(name + "\\nQueued", 14, 0xffffffff, true);
             row.setPadding(dp(12), dp(12), dp(12), dp(12));
             row.setBackgroundColor(0xff202938);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -160,7 +172,7 @@ public class MainActivity extends Activity {
                     String progress = total > 0 ? String.format(Locale.US, " • %d%%", (done * 100 / total)) : "";
                     String speedText = status == DownloadManager.STATUS_RUNNING ? " • " + human(speed) + "/s" : "";
                     entry.getValue().setText(entry.getValue().getText().toString().split("\\n")[0] +
-                        "\n" + state + progress + speedText + "\n" + human(done) + (total > 0 ? " / " + human(total) : ""));
+                        "\\n" + state + progress + speedText + "\\n" + human(done) + (total > 0 ? " / " + human(total) : ""));
                 }
             } catch (Exception ignored) { }
             finally { if (c != null) c.close(); }
@@ -172,7 +184,7 @@ public class MainActivity extends Activity {
         try {
             StatFs fs = new StatFs(Environment.getExternalStorageDirectory().getPath());
             long total = fs.getTotalBytes(), free = fs.getAvailableBytes();
-            storage.setText("Downloads/JD Downloader\nFree: " + human(free) +
+            storage.setText("Downloads/JD Downloader\\nFree: " + human(free) +
                 "   Used: " + human(total-free) + "   Total: " + human(total));
         } catch (Exception e) { storage.setText("Storage information unavailable"); }
     }
