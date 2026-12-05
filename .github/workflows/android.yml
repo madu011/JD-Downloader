@@ -1,5 +1,4 @@
 name: Android APK Build
-
 on:
   workflow_dispatch:
   push:
@@ -29,29 +28,30 @@ jobs:
           packages: 'platform-tools'
 
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Reconstruct and verify source bundle
+      - name: Reconstruct and verify source archive
         shell: bash
         run: |
-          cat .source/parts/*.b64 | base64 --decode > "$RUNNER_TEMP/JD-Downloader-0.5.0-source.tar.xz"
-          echo '9d982461ccfcd2dac0ba4b8292447654690d462d1eab94a864fdde7ca2a4a4dd  '"$RUNNER_TEMP/JD-Downloader-0.5.0-source.tar.xz" | sha256sum --check -
+          set -euo pipefail
+          cat .source/parts/*.b64 | base64 --decode > "$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz"
+          echo '90a4094653443c88afcede2a7b2a7839a9357eea0bb4cd785f948b6874e1ed80  '"$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz" | sha256sum --check -
           mkdir -p "$RUNNER_TEMP/jd-source"
-          tar -xJf "$RUNNER_TEMP/JD-Downloader-0.5.0-source.tar.xz" -C "$RUNNER_TEMP/jd-source"
+          tar -xJf "$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz" -C "$RUNNER_TEMP/jd-source"
 
       - name: Run unit tests and build debug APK
-        working-directory: ${{ runner.temp }}/jd-source
+        working-directory: ${{ runner.temp }}/jd-source/jd-inspect
         run: gradle --no-daemon clean testDebugUnitTest assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: JD-Downloader-debug-apk
-          path: ${{ runner.temp }}/jd-source/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/jd-source/jd-inspect/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

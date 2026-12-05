@@ -1,0 +1,120 @@
+name: Publish signed Android release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Reconstruct and verify source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .source/parts/*.b64 | base64 --decode > "$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz"
+          echo '90a4094653443c88afcede2a7b2a7839a9357eea0bb4cd785f948b6874e1ed80  '"$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/jd-source"
+          tar -xJf "$RUNNER_TEMP/JD-Downloader-0.6.0-source.tar.xz" -C "$RUNNER_TEMP/jd-source"
+
+      - name: Validate signing secrets and prepare keystore
+        env:
+          JD_SIGNING_KEYSTORE_BASE64: ${{ secrets.JD_SIGNING_KEYSTORE_BASE64 }}
+          JD_SIGNING_STORE_PASSWORD: ${{ secrets.JD_SIGNING_STORE_PASSWORD }}
+          JD_SIGNING_KEY_ALIAS: ${{ secrets.JD_SIGNING_KEY_ALIAS }}
+          JD_SIGNING_KEY_PASSWORD: ${{ secrets.JD_SIGNING_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in JD_SIGNING_KEYSTORE_BASE64 JD_SIGNING_STORE_PASSWORD JD_SIGNING_KEY_ALIAS JD_SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing repository Actions secret: $name"
+              echo "Configure all four secrets described in docs/RELEASE_SIGNING.md."
+              exit 1
+            fi
+          done
+          echo "$JD_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/jd-downloader-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/jd-downloader-release.jks" -storepass "$JD_SIGNING_STORE_PASSWORD" -alias "$JD_SIGNING_KEY_ALIAS" >/dev/null
+          echo "JD_SIGNING_STORE_FILE=$RUNNER_TEMP/jd-downloader-release.jks" >> "$GITHUB_ENV"
+          echo "JD_SIGNING_STORE_PASSWORD=$JD_SIGNING_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "JD_SIGNING_KEY_ALIAS=$JD_SIGNING_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "JD_SIGNING_KEY_PASSWORD=$JD_SIGNING_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Run tests and build signed release APK
+        working-directory: ${{ runner.temp }}/jd-source/jd-inspect
+        run: gradle --no-daemon clean testDebugUnitTest assembleRelease
+
+      - name: Prepare updater metadata
+        id: release-assets
+        working-directory: ${{ runner.temp }}/jd-source/jd-inspect
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          VERSION_CODE=$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n1)
+          PACKAGE_NAME=$(sed -n 's/.*applicationId = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          test -n "$VERSION_NAME" && test -n "$VERSION_CODE" && test -n "$PACKAGE_NAME"
+          APK_NAME="JD-Downloader-${VERSION_NAME}-release.apk"
+          mkdir -p "$RUNNER_TEMP/jd-release-assets"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/jd-release-assets/$APK_NAME"
+          SHA256=$(sha256sum "$RUNNER_TEMP/jd-release-assets/$APK_NAME" | awk '{print $1}')
+          SIZE=$(stat -c '%s' "$RUNNER_TEMP/jd-release-assets/$APK_NAME")
+          jq -n \
+            --arg packageName "$PACKAGE_NAME" \
+            --arg versionName "$VERSION_NAME" \
+            --arg apk "$APK_NAME" \
+            --arg sha256 "$SHA256" \
+            --argjson versionCode "$VERSION_CODE" \
+            --argjson sizeBytes "$SIZE" \
+            '{packageName:$packageName,versionName:$versionName,versionCode:$versionCode,apk:$apk,sha256:$sha256,sizeBytes:$sizeBytes}' \
+            > "$RUNNER_TEMP/jd-release-assets/update.json"
+          printf 'VERSION_NAME=%s\nAPK_NAME=%s\n' "$VERSION_NAME" "$APK_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME='${{ steps.release-assets.outputs.VERSION_NAME }}'
+          TAG="v${VERSION_NAME}"
+          NOTES_FILE="$RUNNER_TEMP/jd-release-notes.md"
+          printf 'JD Downloader %s\n\nCreated by Madhuranga Yasanath.\n\nSee CHANGELOG.md for details.\n' "$VERSION_NAME" > "$NOTES_FILE"
+          ASSETS=("$RUNNER_TEMP/jd-release-assets/${{ steps.release-assets.outputs.APK_NAME }}" "$RUNNER_TEMP/jd-release-assets/update.json")
+          if [[ "$VERSION_NAME" == *alpha* || "$VERSION_NAME" == *beta* || "$VERSION_NAME" == *rc* ]]; then
+            PRERELEASE=(--prerelease)
+          else
+            PRERELEASE=()
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --target "$GITHUB_SHA" --title "$VERSION_NAME" --notes-file "$NOTES_FILE" "${PRERELEASE[@]}"
+          fi
